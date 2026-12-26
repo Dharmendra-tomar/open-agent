@@ -11,13 +11,9 @@ describe('gst_calculator', () => {
                 ratePercent: 18,
             });
 
-            expect(result).toEqual({
-                basePrice: 1000,
-                gstAmount: 180,
-                cgst: 90,
-                sgst: 90,
-                totalAmount: 1180,
-            });
+            expect(result).toBe(
+                'Base price ₹1,000.00, GST ₹180.00 (CGST ₹90.00, SGST ₹90.00), total ₹1,180.00.'
+            );
         });
 
         it('should calculate IGST for an inter-state transaction', async () => {
@@ -28,15 +24,11 @@ describe('gst_calculator', () => {
                 ratePercent: 18,
             });
 
-            expect(result).toEqual({
-                basePrice: 1000,
-                gstAmount: 180,
-                igst: 180,
-                totalAmount: 1180,
-            });
-
-            expect(result).not.toHaveProperty('cgst');
-            expect(result).not.toHaveProperty('sgst');
+            expect(result).toBe(
+                'Base price ₹1,000.00, GST ₹180.00 (IGST ₹180.00), total ₹1,180.00.'
+            );
+            expect(result).not.toContain('CGST');
+            expect(result).not.toContain('SGST');
         });
     });
 
@@ -49,13 +41,9 @@ describe('gst_calculator', () => {
                 ratePercent: 18,
             });
 
-            expect(result).toEqual({
-                basePrice: 1000,
-                gstAmount: 180,
-                cgst: 90,
-                sgst: 90,
-                totalAmount: 1180,
-            });
+            expect(result).toBe(
+                'Base price ₹1,000.00, GST ₹180.00 (CGST ₹90.00, SGST ₹90.00), total ₹1,180.00.'
+            );
         });
 
         it('should extract IGST from an inter-state amount', async () => {
@@ -66,12 +54,9 @@ describe('gst_calculator', () => {
                 ratePercent: 18,
             });
 
-            expect(result).toEqual({
-                basePrice: 1000,
-                gstAmount: 180,
-                igst: 180,
-                totalAmount: 1180,
-            });
+            expect(result).toBe(
+                'Base price ₹1,000.00, GST ₹180.00 (IGST ₹180.00), total ₹1,180.00.'
+            );
         });
     });
 
@@ -83,9 +68,8 @@ describe('gst_calculator', () => {
                 ratePercent: 18,
             });
 
-            expect(result).toHaveProperty('cgst', 90);
-            expect(result).toHaveProperty('sgst', 90);
-            expect(result).not.toHaveProperty('igst');
+            expect(result).toContain('(CGST ₹90.00, SGST ₹90.00)');
+            expect(result).not.toContain('IGST');
         });
 
         it('should preserve an odd paise GST amount during splitting', async () => {
@@ -96,19 +80,9 @@ describe('gst_calculator', () => {
                 ratePercent: 10,
             });
 
-            expect(result).toEqual({
-                basePrice: 0.05,
-                gstAmount: 0.01,
-                cgst: 0.01,
-                sgst: 0,
-                totalAmount: 0.06,
-            });
-
-            if ('cgst' in result && 'sgst' in result) {
-                expect(
-                    Math.round((result.cgst + result.sgst) * 100)
-                ).toBe(Math.round(result.gstAmount * 100));
-            }
+            expect(result).toBe(
+                'Base price ₹0.05, GST ₹0.01 (CGST ₹0.01, SGST ₹0.00), total ₹0.06.'
+            );
         });
 
         it('should return only IGST for inter-state transactions', async () => {
@@ -119,9 +93,11 @@ describe('gst_calculator', () => {
                 ratePercent: 12,
             });
 
-            expect(result).toHaveProperty('igst', 60);
-            expect(result).not.toHaveProperty('cgst');
-            expect(result).not.toHaveProperty('sgst');
+            expect(result).toBe(
+                'Base price ₹500.00, GST ₹60.00 (IGST ₹60.00), total ₹560.00.'
+            );
+            expect(result).not.toContain('CGST');
+            expect(result).not.toContain('SGST');
         });
     });
 
@@ -134,13 +110,9 @@ describe('gst_calculator', () => {
                 ratePercent: 0,
             });
 
-            expect(result).toEqual({
-                basePrice: 1000,
-                gstAmount: 0,
-                cgst: 0,
-                sgst: 0,
-                totalAmount: 1000,
-            });
+            expect(result).toBe(
+                'Base price ₹1,000.00, GST ₹0.00 (CGST ₹0.00, SGST ₹0.00), total ₹1,000.00.'
+            );
         });
 
         it('should handle 100% GST', async () => {
@@ -151,13 +123,9 @@ describe('gst_calculator', () => {
                 ratePercent: 100,
             });
 
-            expect(result).toEqual({
-                basePrice: 100,
-                gstAmount: 100,
-                cgst: 50,
-                sgst: 50,
-                totalAmount: 200,
-            });
+            expect(result).toBe(
+                'Base price ₹100.00, GST ₹100.00 (CGST ₹50.00, SGST ₹50.00), total ₹200.00.'
+            );
         });
 
         it('should correctly remove 100% GST', async () => {
@@ -168,24 +136,21 @@ describe('gst_calculator', () => {
                 ratePercent: 100,
             });
 
-            expect(result).toEqual({
-                basePrice: 100,
-                gstAmount: 100,
-                igst: 100,
-                totalAmount: 200,
-            });
+            expect(result).toBe(
+                'Base price ₹100.00, GST ₹100.00 (IGST ₹100.00), total ₹200.00.'
+            );
         });
     });
 
     describe('Financial invariants', () => {
         it.each([
-            { amount: 1000, ratePercent: 5 },
-            { amount: 2500, ratePercent: 12 },
-            { amount: 1000, ratePercent: 18 },
-            { amount: 5000, ratePercent: 28 },
+            { amount: 1000, ratePercent: 5, gst: '₹50.00', total: '₹1,050.00' },
+            { amount: 2500, ratePercent: 12, gst: '₹300.00', total: '₹2,800.00' },
+            { amount: 1000, ratePercent: 18, gst: '₹180.00', total: '₹1,180.00' },
+            { amount: 5000, ratePercent: 28, gst: '₹1,400.00', total: '₹6,400.00' },
         ])(
-            'should maintain basePrice + gstAmount = totalAmount when adding GST',
-            async ({ amount, ratePercent }) => {
+            'should maintain base price + GST = total when adding GST',
+            async ({ amount, ratePercent, gst, total }) => {
                 const result = await gstCalculator.invoke({
                     amount,
                     mode: 'add',
@@ -193,20 +158,19 @@ describe('gst_calculator', () => {
                     ratePercent,
                 });
 
-                expect(
-                    Math.round((result.basePrice + result.gstAmount) * 100)
-                ).toBe(Math.round(result.totalAmount * 100));
+                expect(result).toContain(`GST ${gst}`);
+                expect(result).toContain(`total ${total}`);
             }
         );
 
         it.each([
-            { amount: 1050, ratePercent: 5 },
-            { amount: 1120, ratePercent: 12 },
-            { amount: 1180, ratePercent: 18 },
-            { amount: 1280, ratePercent: 28 },
+            { amount: 1050, ratePercent: 5, base: '₹1,000.00', gst: '₹50.00' },
+            { amount: 1120, ratePercent: 12, base: '₹1,000.00', gst: '₹120.00' },
+            { amount: 1180, ratePercent: 18, base: '₹1,000.00', gst: '₹180.00' },
+            { amount: 1280, ratePercent: 28, base: '₹1,000.00', gst: '₹280.00' },
         ])(
-            'should maintain basePrice + gstAmount = totalAmount when removing GST',
-            async ({ amount, ratePercent }) => {
+            'should maintain base price + GST = total when removing GST',
+            async ({ amount, ratePercent, base, gst }) => {
                 const result = await gstCalculator.invoke({
                     amount,
                     mode: 'remove',
@@ -214,9 +178,9 @@ describe('gst_calculator', () => {
                     ratePercent,
                 });
 
-                expect(
-                    Math.round((result.basePrice + result.gstAmount) * 100)
-                ).toBe(Math.round(result.totalAmount * 100));
+                expect(result).toContain(`Base price ${base}`);
+                expect(result).toContain(`GST ${gst}`);
+                expect(result).toContain(`total ₹${amount.toLocaleString('en-IN')}.00`);
             }
         );
 
@@ -228,13 +192,9 @@ describe('gst_calculator', () => {
                 ratePercent: 18,
             });
 
-            expect('cgst' in result).toBe(true);
-
-            if ('cgst' in result && 'sgst' in result) {
-                expect(
-                    Math.round((result.cgst + result.sgst) * 100)
-                ).toBe(Math.round(result.gstAmount * 100));
-            }
+            expect(result).toContain(
+                'GST ₹180.00 (CGST ₹90.00, SGST ₹90.00)'
+            );
         });
 
         it('should ensure IGST equals total GST', async () => {
@@ -245,11 +205,7 @@ describe('gst_calculator', () => {
                 ratePercent: 18,
             });
 
-            expect('igst' in result).toBe(true);
-
-            if ('igst' in result) {
-                expect(result.igst).toBe(result.gstAmount);
-            }
+            expect(result).toContain('GST ₹180.00 (IGST ₹180.00)');
         });
     });
 

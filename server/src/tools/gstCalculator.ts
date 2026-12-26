@@ -1,6 +1,11 @@
 import { tool } from 'langchain'
 import { z } from 'zod'
 
+const currencyFormatter = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+});
+
 export default tool(
     async ({ amount, mode, sameState = true, ratePercent }) => {
         const amountInPaise = Math.round(amount * 100);
@@ -9,7 +14,7 @@ export default tool(
         let totalAmount: number;
         let sgst: number = 0
         let cgst: number = 0
-        let igst: number= 0
+        let igst: number = 0
         if (mode === 'add') {
             basePrice = amountInPaise;
             totalAmount = Math.round(
@@ -30,19 +35,14 @@ export default tool(
             igst = gstAmount;
         }
 
-        return {
-            basePrice: Number((basePrice / 100).toFixed(2)),
-            gstAmount: Number((gstAmount / 100).toFixed(2)),
-            ...(sameState
-                ? {
-                    cgst: Number((cgst / 100).toFixed(2)),
-                    sgst: Number((sgst / 100).toFixed(2))
-                }
-                : {
-                    igst: Number((igst / 100).toFixed(2))
-                }),
-            totalAmount: Number((totalAmount / 100).toFixed(2))
-        };
+        const inr = (paise: number) =>
+            currencyFormatter.format(paise / 100);
+
+        const split = sameState
+            ? `CGST ${inr(cgst)}, SGST ${inr(sgst)}`
+            : `IGST ${inr(igst)}`;
+
+        return `Base price ${inr(basePrice)}, GST ${inr(gstAmount)} (${split}), total ${inr(totalAmount)}.`;
     }, {
     name: 'gst_calculator',
     description: 'Calculate GST when a user wants to add GST to a price or remove GST from a GST-inclusive price, including the CGST, SGST, or IGST breakdown.',
